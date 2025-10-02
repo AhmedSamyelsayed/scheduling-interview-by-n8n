@@ -1,0 +1,611 @@
+{
+  "name": "interview scheduling",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -752,
+        -32
+      ],
+      "id": "dccb596d-1edb-4267-bfbb-590f236c429b",
+      "name": "Telegram Trigger",
+      "webhookId": "b36adfdb-976f-483c-a9f2-3482978a6ab9",
+      "credentials": {
+        "telegramApi": {
+          "id": "LrBnUSnVHxbaziED",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Wvqk7gJBcCokiMqK8OCbMZbW64vEionbb8zSKkGIPu8",
+          "mode": "list",
+          "cachedResultName": "Untitled form (ResponsesHR Manager)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wvqk7gJBcCokiMqK8OCbMZbW64vEionbb8zSKkGIPu8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 995456805,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wvqk7gJBcCokiMqK8OCbMZbW64vEionbb8zSKkGIPu8/edit#gid=995456805"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -432,
+        -32
+      ],
+      "id": "2827906c-235e-47c0-83b0-77e8b50a65c8",
+      "name": "get candidate data",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0rjrROu19BYbwNsl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a scheduling assistant. Your task is to process the following natural language request and extract the necessary details to create a Google Calendar event.\n\nInput Message: {{ $('Telegram Trigger').item.json.message.text }}\nCurrent Time: {{ $now }}\n\n1.  **Extract** the candidate name ({{ $json.Name }}) from google sheet  and position (\"HR Manager\") from the message.\n2.  **Calculate** the exact start date and time (\"next sunday at 12:00 PM\") relative to the Current Time.\n3.  **Calculate** the end time, which must be exactly 45 minutes after the start time.\n4.  **Format** dates in ISO 8601 with timezone: YYYY-MM-DDTHH:mm:ss+02:00\n\nOutput ONLY this JSON (no additional text):\n{\n  \"summary\": \"Interview with [Candidate Name] for [Position]\",\n  \"start\": \"[ISO 8601 datetime]\",\n  \"end\": \"[ISO 8601 datetime]\",\n  \"description\": \"Interview with [Candidate Name]\"\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -208,
+        -32
+      ],
+      "id": "cbc3cfaf-ddd0-465b-906b-beac555bd066",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "madosamara@gmail.com",
+          "mode": "list",
+          "cachedResultName": "madosamara@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -32,
+        192
+      ],
+      "id": "624ccb5e-34b3-452b-9e51-93094f43de8c",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "2wxFa2ipxRzmKBHe",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "x-ai/grok-4-fast:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        208
+      ],
+      "id": "e05ca461-bdf3-4e17-ad65-f519f4c41356",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "TJO6QaPvxbjJ2ErF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ String($('get candidate data').item.json.email) }}",
+        "subject": "=HR Interview for  {{ $('get candidate data').item.json.Name }}",
+        "message": "=Dear {{ $('get candidate data').item.json.Name }},\nKindly find below interview date details\napply for : HR Manager\ndate: {{ $json.output.start }}\nTime : {{ $json.output['start time'] }}\nlocation : on premises ",
+        "options": {}
+      },
+      "id": "3b1afcb4-b0ac-406c-9a5e-dbe2682096c9",
+      "name": "Send reply",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        944,
+        -208
+      ],
+      "webhookId": "0f18d414-1b14-4d2e-9fc2-d2d302372dc6",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "S5r6vB4ewijm8UFb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('get candidate data').item.json['Hiring Manager mail'] }}",
+        "subject": "interveiw with candidate for HR Manager position",
+        "message": "=Dear {{ $('get candidate data').item.json['Hiring Manager Name'] }},\nPlease note that we have schedualed interview for HR Manager as below details:\ncandidate name : {{ $('get candidate data').item.json.Name }}\ncandidate's resume : {{ $('get candidate data').item.json.resume }}\ninterview date :{{ $json.output.start }}\ninterview start time :{{ $json.output['start time'] }}\n",
+        "options": {}
+      },
+      "id": "7152f277-5d41-4a0c-8c2f-8527b98e95de",
+      "name": "Mark as read",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        928,
+        112
+      ],
+      "webhookId": "7e2d851b-c9f3-471c-875d-0da7c2c3b561",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "S5r6vB4ewijm8UFb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "856117451",
+        "text": "=the mail is send to {{ $('get candidate data').item.json.Name }} and hiring manager {{ $('get candidate data').item.json['Hiring Manager Name'] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        -48
+      ],
+      "id": "4ec70ae5-3a87-4776-ba64-9dbcfb2f4ef0",
+      "name": "Send a text message",
+      "webhookId": "caa59fa5-545d-4424-861a-567d0ddb0e92",
+      "credentials": {
+        "telegramApi": {
+          "id": "LrBnUSnVHxbaziED",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        416,
+        256
+      ],
+      "id": "cfaa88bf-b997-4aac-a8eb-d84919858ef6",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3d5omn0hsZgacTDZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "summary",
+              "description": "it the summery of the tex",
+              "required": true
+            },
+            {
+              "name": "start",
+              "type": "date",
+              "description": "start date for interview",
+              "required": true
+            },
+            {
+              "name": "end",
+              "type": "date",
+              "description": "end date for interview",
+              "required": true
+            },
+            {
+              "name": "Description ",
+              "description": "Description for interview data",
+              "required": true
+            },
+            {
+              "name": "start time",
+              "description": "get the start time of interview meeting make it easy to be converted to time with Egypt time zone"
+            },
+            {
+              "name": "end time",
+              "description": "get the end time of interview meeting make it easy to be converted to time with Egypt time zone"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        -32
+      ],
+      "id": "cf69fa49-0e72-4bdd-8e42-90d767f3e076",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Wvqk7gJBcCokiMqK8OCbMZbW64vEionbb8zSKkGIPu8",
+          "mode": "list",
+          "cachedResultName": "Untitled form (ResponsesHR Manager)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wvqk7gJBcCokiMqK8OCbMZbW64vEionbb8zSKkGIPu8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 995456805,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Wvqk7gJBcCokiMqK8OCbMZbW64vEionbb8zSKkGIPu8/edit#gid=995456805"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "resume": "={{ $('get candidate data').item.json.resume }}",
+            "Score": "=",
+            "Interview Invite Sent?": "={{ $('get candidate data').item.json['interview or not'] }}",
+            "Interview Booked?": "={{ $('get candidate data').item.json['Interview Booked?'] }}",
+            "interview time": "={{ $json.output['start time'].match(/\\d{1,2}:\\d{2}/)?.[0] || $json.output['start time'].slice(0, 5) }}",
+            "interview date": "={{ $('Information Extractor').item.json.output.start }}"
+          },
+          "matchingColumns": [
+            "resume"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resume",
+              "displayName": "resume",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "interview or not",
+              "displayName": "interview or not",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Interview Invite Sent?",
+              "displayName": "Interview Invite Sent?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder Scheduled?",
+              "displayName": "Reminder Scheduled?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Interview Booked?",
+              "displayName": "Interview Booked?",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Hiring Manager Name",
+              "displayName": "Hiring Manager Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Hiring Manager mail",
+              "displayName": "Hiring Manager mail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "interview time",
+              "displayName": "interview time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "interview date",
+              "displayName": "interview date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        944,
+        -48
+      ],
+      "id": "a90bbafa-5af8-45ac-9459-aa014419e815",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0rjrROu19BYbwNsl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "003b5b0b-b59e-4bd8-9d6d-06d18554a3d9",
+              "leftValue": "={{ $('get candidate data').item.json['interview or not'] }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        0
+      ],
+      "id": "0fadc5e7-5971-4692-b14c-ff3893ebe87f",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "get candidate data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get candidate data": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reply": {
+      "main": [
+        []
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Mark as read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d0886165-ff42-4614-b64a-715b744f75d1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "04fb05a3e50719416397477ac00304b7eb00d5e8953dd11b8b5f988b7d662b0b"
+  },
+  "id": "il6fdXw7mjiPNYOO",
+  "tags": []
+}
